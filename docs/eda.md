@@ -67,3 +67,25 @@ Command: `python src/eda.py --yolo-labels data/rdd2022_sample/data/labels/train`
   training needs a multi-country mix including D40.
 - Anything that affects training (class weighting, augmentation,
   image size): TODO
+
+## Combined Czech + partial India results (2026-12-29)
+
+The India download hit Hugging Face's anonymous rate limit partway
+(~9,000 of ~10,000 files fetched). EDA on what landed, same command:
+
+- Annotation files: 6127
+- Total damage boxes: 3835
+- Class counts:
+  - D00 (longitudinal crack): 1565 (40.8%)
+  - D10 (transverse crack): 321 (8.4%)
+  - D20 (alligator crack): 1216 (31.7%)
+  - D40 (pothole): 733 (19.1%)
+- Boxes per image: min 0, median 0, mean 0.63, max 7
+- Images with no damage labels: 3719 (60.7%)
+
+All four classes are now present with usable counts. Transverse
+cracks (D10) are the rarest class in this mix at 8.4% — worth
+watching its per-class AP. The partial India download is enough for
+EDA, the visual label check, and the smoke-test training run; a full
+multi-country download (with a Hugging Face account) comes before
+the real baseline run.
