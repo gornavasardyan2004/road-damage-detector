@@ -1,0 +1,11 @@
+# Training hyperparameters. Smoke test first (subset, few epochs),
+# then scale up. Training runs on Kaggle/Colab free GPUs.
+model: yolo11n.pt
+data: configs/data.yaml
+epochs: 50
+imgsz: 640
+batch: 16
+patience: 10
+seed: 42
+project: runs
+name: rdd2022_yolo11n

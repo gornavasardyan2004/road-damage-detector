@@ -1,0 +1,12 @@
+# YOLO dataset config. Paths are relative to the dataset root you create
+# with src/data_prep.py; the dataset itself is never committed to Git.
+path: data/rdd2022_yolo
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: longitudinal_crack  # D00
+  1: transverse_crack    # D10
+  2: alligator_crack     # D20
+  3: pothole             # D40
