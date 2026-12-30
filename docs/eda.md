@@ -55,13 +55,17 @@ Command: `python src/eda.py --yolo-labels data/rdd2022_sample/data/labels/train`
 ## Still to answer
 
 - Image sizes — consistent or varied? Training resize decision: TODO
-- Visual label check on 10 random images — do boxes match the damage?
-  Any obviously wrong labels? TODO (save examples in `examples/`)
+- Visual label check: done 2026-12-29 with `src/visualize_labels.py`
+  on 10 random labeled images. Boxes overall sit on the damage;
+  some individual labels are imperfect (expected label noise in
+  RDD2022), no systematic misalignment.
 - Same EDA on a pothole-containing subset (India) before training.
 
 ## Decisions from EDA
 
-- Split strategy and ratios: TODO
+- Split strategy: 80/10/10 train/val/test, fixed seed 42
+  (`src/prepare_dataset.py`). Empty images subsampled to 25% of the
+  labeled count so positives are not drowned.
 - Subset size for the smoke test and baseline run: Czech sample is
   enough for a pipeline smoke test (3 classes present); baseline
   training needs a multi-country mix including D40.
