@@ -1,39 +1,69 @@
 # Dataset EDA — RDD2022
 
-Status: to be filled in during milestone 1, from the actual downloaded data.
-Nothing in this file should be a guess; every number comes from running
-`src/data_prep.py` helpers (for example `count_classes`) on the real dataset.
+Every number in this file comes from running `src/eda.py` on downloaded
+data. Nothing here is a guess.
 
 ## Source
 
 - Official source: sekilab/RoadDamageDetector on GitHub
   (https://github.com/sekilab/RoadDamageDetector), which links the
-  CRDDC'2022 release: full `RDD2022.zip` or per-country zips
-  (Japan 1022.9 MB, India 502.3 MB, Czech 245.2 MB, plus Norway,
-  United States, China) hosted on the challenge S3 bucket. The same
-  release is mirrored on Figshare (doi:10.6084/m9.figshare.21431547).
+  CRDDC'2022 release. The per-country zips on the challenge S3 bucket
+  returned 403 Forbidden when checked on 2026-12-29; the same release
+  is mirrored on Figshare (doi:10.6084/m9.figshare.21431547) as a
+  single 13.3 GB zip.
 - License: dataset images are CC BY-SA 4.0 (Creative Commons
   Attribution-ShareAlike 4.0 International), per the official repo.
   Credit the RDD2022 authors (Arya et al.) wherever data or derived
   examples are shown; do not commit the dataset to this repo.
-- Structure: train split has .jpg images + Pascal VOC .xml
+- Structure: official train split has .jpg images + Pascal VOC .xml
   annotations; the official test split has images only (no labels),
   so evaluation uses a held-out slice of the train split.
-- Exact download used for the numbers below: TODO (country/full,
-  date, file size) once downloaded.
+- Download used for the Czech numbers below: Czech train images/labels
+  from the public YOLO-format redistribution `dronefreak/RDD2022` on
+  Hugging Face (same CC BY-SA 4.0 license), fetched 2026-12-29 with
+  `src/download_sample.py`. Class order verified against its
+  `data.yaml`: 0 longitudinal, 1 transverse, 2 alligator, 3 pothole.
 
-## Questions to answer
+## Czech sample results (2026-12-29)
 
-1. Total images and total annotations: TODO
-2. Class counts (D00 longitudinal, D10 transverse, D20 alligator, D40 pothole)
-   and how imbalanced they are: TODO
-3. Image sizes — consistent or varied? Training resize decision: TODO
-4. Boxes per image distribution; images with no damage labels: TODO
-5. Visual label check on 10 random images — do boxes match the damage?
-   Any obviously wrong labels? TODO (save examples in `examples/`)
+Command: `python src/eda.py --yolo-labels data/rdd2022_sample/data/labels/train`
+
+- Annotation files: 1962
+- Total damage boxes: 1083
+- Class counts:
+  - D00 (longitudinal crack): 682 (63.0%)
+  - D10 (transverse crack): 275 (25.4%)
+  - D20 (alligator crack): 126 (11.6%)
+  - D40 (pothole): 0 (0.0%)
+- Boxes per image: min 0, median 0.0, mean 0.55, max 6
+- Images with no damage labels: 1253 (63.9% of the sample)
+
+## Findings so far
+
+1. **The Czech subset alone cannot train the 4-class model**: it has
+   zero pothole (D40) examples. Training data must combine countries
+   (India/Japan subsets are known to contain potholes) or use the full
+   release.
+2. **Strong class imbalance**: longitudinal cracks are 63% of boxes;
+   alligator cracks only 11.6%. Expect per-class AP to vary a lot;
+   report per-class metrics, not just overall mAP.
+3. **Most images are empty**: 63.9% have no damage labels. Keeping
+   some empty images teaches the model not to hallucinate damage on
+   clean roads, but this many will drown the positive examples;
+   subsample empties for training and keep the ratio deliberate.
+
+## Still to answer
+
+- Image sizes — consistent or varied? Training resize decision: TODO
+- Visual label check on 10 random images — do boxes match the damage?
+  Any obviously wrong labels? TODO (save examples in `examples/`)
+- Same EDA on a pothole-containing subset (India) before training.
 
 ## Decisions from EDA
 
 - Split strategy and ratios: TODO
-- Subset size for the smoke test and baseline run: TODO
-- Anything that affects training (class weighting, augmentation, image size): TODO
+- Subset size for the smoke test and baseline run: Czech sample is
+  enough for a pipeline smoke test (3 classes present); baseline
+  training needs a multi-country mix including D40.
+- Anything that affects training (class weighting, augmentation,
+  image size): TODO
