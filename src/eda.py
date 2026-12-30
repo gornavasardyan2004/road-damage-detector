@@ -86,6 +86,70 @@ def summarize_annotations(xml_dir: Path) -> dict:
     }
 
 
+YOLO_ID_TO_CODE = {0: "D00", 1: "D10", 2: "D20", 3: "D40"}
+
+
+def summarize_yolo_labels(label_dir: Path) -> dict:
+    """Return EDA statistics for YOLO .txt label files (searched recursively).
+
+    Used for the Hugging Face sample download, which ships YOLO labels
+    instead of the official Pascal VOC XML.
+    """
+    label_files = sorted(label_dir.rglob("*.txt"))
+    class_counts: Counter = Counter()
+    unknown_classes: Counter = Counter()
+    boxes_per_image: list[int] = []
+    empty_images = 0
+
+    for label_path in label_files:
+        boxes = 0
+        for line in label_path.read_text().splitlines():
+            parts = line.split()
+            if not parts:
+                continue
+            try:
+                class_id = int(parts[0])
+            except ValueError:
+                unknown_classes[parts[0]] += 1
+                continue
+            code = YOLO_ID_TO_CODE.get(class_id)
+            if code is None:
+                unknown_classes[str(class_id)] += 1
+                continue
+            class_counts[code] += 1
+            boxes += 1
+        boxes_per_image.append(boxes)
+        if boxes == 0:
+            empty_images += 1
+
+    total_boxes = sum(class_counts.values())
+    return {
+        "annotation_files": len(label_files),
+        "total_boxes": total_boxes,
+        "class_counts": {
+            code: {
+                "name": CLASS_NAMES[code],
+                "count": class_counts.get(code, 0),
+                "share_pct": round(100 * class_counts.get(code, 0) / total_boxes, 1)
+                if total_boxes
+                else 0.0,
+            }
+            for code in CLASS_NAMES
+        },
+        "unknown_classes": dict(unknown_classes),
+        "image_sizes": {},
+        "boxes_per_image": {
+            "min": min(boxes_per_image, default=0),
+            "max": max(boxes_per_image, default=0),
+            "mean": round(statistics.mean(boxes_per_image), 2)
+            if boxes_per_image
+            else 0.0,
+            "median": statistics.median(boxes_per_image) if boxes_per_image else 0,
+        },
+        "images_with_no_damage_labels": empty_images,
+    }
+
+
 def format_report(stats: dict) -> str:
     """Render the statistics as a short Markdown report for docs/eda.md."""
     lines = [
@@ -119,8 +183,12 @@ def main() -> None:
     parser.add_argument(
         "--annotations",
         type=Path,
-        required=True,
         help="Folder containing RDD2022 Pascal VOC .xml annotation files",
+    )
+    parser.add_argument(
+        "--yolo-labels",
+        type=Path,
+        help="Folder containing YOLO .txt label files (searched recursively)",
     )
     parser.add_argument(
         "--json",
@@ -129,16 +197,19 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    if not args.annotations.is_dir():
-        raise SystemExit(f"Not a folder: {args.annotations}")
+    if bool(args.annotations) == bool(args.yolo_labels):
+        raise SystemExit("Pass exactly one of --annotations or --yolo-labels.")
+    folder = args.annotations or args.yolo_labels
+    if not folder.is_dir():
+        raise SystemExit(f"Not a folder: {folder}")
 
-    stats = summarize_annotations(args.annotations)
+    stats = (
+        summarize_annotations(folder)
+        if args.annotations
+        else summarize_yolo_labels(folder)
+    )
     if stats["annotation_files"] == 0:
-        raise SystemExit(
-            f"No .xml files found in {args.annotations}. "
-            "Check you pointed at the annotations folder of the train split "
-            "(the RDD2022 test split has images only, no labels)."
-        )
+        raise SystemExit(f"No label files found under {folder}.")
     print(json.dumps(stats, indent=2) if args.json else format_report(stats))
 
 
