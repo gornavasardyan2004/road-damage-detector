@@ -6,8 +6,21 @@ Nothing in this file should be a guess; every number comes from running
 
 ## Source
 
-- Exact download source and date: TODO
-- License of that source: TODO (credit the RDD2022 authors in the README)
+- Official source: sekilab/RoadDamageDetector on GitHub
+  (https://github.com/sekilab/RoadDamageDetector), which links the
+  CRDDC'2022 release: full `RDD2022.zip` or per-country zips
+  (Japan 1022.9 MB, India 502.3 MB, Czech 245.2 MB, plus Norway,
+  United States, China) hosted on the challenge S3 bucket. The same
+  release is mirrored on Figshare (doi:10.6084/m9.figshare.21431547).
+- License: dataset images are CC BY-SA 4.0 (Creative Commons
+  Attribution-ShareAlike 4.0 International), per the official repo.
+  Credit the RDD2022 authors (Arya et al.) wherever data or derived
+  examples are shown; do not commit the dataset to this repo.
+- Structure: train split has .jpg images + Pascal VOC .xml
+  annotations; the official test split has images only (no labels),
+  so evaluation uses a held-out slice of the train split.
+- Exact download used for the numbers below: TODO (country/full,
+  date, file size) once downloaded.
 
 ## Questions to answer
 
